@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Quiz Test</title>
+</head>
+<body>
+    <h1>Quiz Generator Test</h1>
+    <button onclick="testQuiz()">Test Quiz Generation</button>
+    <div id="output"></div>
+
+    <script src="notes-manager.js"></script>
+    <script src="quiz-generator.js"></script>
+    
+    <script>
+        function testQuiz() {
+            const output = document.getElementById('output');
+            output.innerHTML = '<h3>Testing...</h3>';
+            
+            try {
+                // Create notes manager and add test note
+                const notesManager = new NotesManager();
+                const testText = "Photosynthesis is the process by which plants convert sunlight into energy. It occurs in chloroplasts and produces glucose and oxygen.";
+                const metadata = {
+                    title: "Test Note",
+                    chapter: "Biology",
+                    topic: "Plants",
+                    tags: ["test"]
+                };
+                
+                notesManager.createNote(testText, metadata);
+                const notes = notesManager.getAllNotes();
+                
+                output.innerHTML += `<p>Created ${notes.length} notes</p>`;
+                
+                // Test quiz generator
+                const quizGenerator = new QuizGenerator();
+                const options = {
+                    questionCount: 2,
+                    questionTypes: ['multiple-choice'],
+                    difficulty: 'medium'
+                };
+                
+                const quiz = quizGenerator.generateQuiz(notes, options);
+                
+                if (quiz.error) {
+                    output.innerHTML += `<p style="color:red">Error: ${quiz.error}</p>`;
+                } else if (quiz.questions && quiz.questions.length > 0) {
+                    output.innerHTML += `<p style="color:green">Success! Generated ${quiz.questions.length} questions</p>`;
+                    quiz.questions.forEach((q, i) => {
+                        output.innerHTML += `<div><strong>Q${i+1}:</strong> ${q.question}</div>`;
+                    });
+                } else {
+                    output.innerHTML += '<p style="color:orange">No questions generated</p>';
+                }
+                
+            } catch (error) {
+                output.innerHTML += `<p style="color:red">Error: ${error.message}</p>`;
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>

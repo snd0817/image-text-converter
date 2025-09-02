@@ -1,0 +1,35 @@
+{
+  "name": "image-text-converter",
+  "version": "1.0.0",
+  "description": "AI-powered Image to Searchable Text Converter with OCR, NLP, and Cloud API integration",
+  "main": "index.html",
+  "scripts": {
+    "start": "python -m http.server 8080",
+    "dev": "python -m http.server 8080"
+  },
+  "keywords": [
+    "OCR",
+    "image-processing",
+    "machine-learning",
+    "NLP",
+    "text-extraction",
+    "AI",
+    "computer-vision"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {
+    "tesseract.js": "^5.0.0"
+  },
+  "devDependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/image-text-converter.git"
+  },
+  "technologies": {
+    "frontend": ["HTML5", "CSS3", "JavaScript ES6+"],
+    "ocr": ["Tesseract.js", "Google Cloud Vision API"],
+    "ml_ai": ["Computer Vision", "Natural Language Processing", "Sentiment Analysis"],
+    "apis": ["Google Cloud Vision", "File API", "Canvas API"]
+  }
+}

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image to Searchable Text Converter</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="image-processor.js"></script>
+    <script src="nlp-processor.js"></script>
+    <script src="cloud-vision.js"></script>
+    <script src="batch-processor.js"></script>
+    <script src="history-manager.js"></script>
+    <script src="text-to-speech.js"></script>
+    <script src="notes-manager.js"></script>
+    <script src="quiz-generator.js"></script>
+    <script src="chatgpt-quiz.js"></script>
+    <script src="script.js"></script>
+    
+    <!-- Inline quiz button fix -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, setting up quiz button...');
+            
+            setTimeout(() => {
+                const generateBtn = document.getElementById('generateQuizBtn');
+                console.log('Quiz button found:', !!generateBtn);
+                
+                if (generateBtn && window.app) {
+                    generateBtn.onclick = function(e) {
+                        e.preventDefault();
+                        console.log('Quiz button clicked directly');
+                        
+                        // Direct quiz generation test
+                        const notes = window.app.notesManager.getAllNotes();
+                        console.log('Notes available:', notes.length);
+                        
+                        if (notes.length === 0) {
+                            alert('No notes available. Please save some notes first.');
+                            return;
+                        }
+                        
+                        // Simple quiz generation
+                        try {
+                            const quiz = window.app.quizGenerator.generateQuiz(notes, {
+                                questionCount: 3,
+                                questionTypes: ['multiple-choice', 'fill-blank'],
+                                difficulty: 'medium'
+                            });
+                            
+                            console.log('Quiz result:', quiz);
+                            
+                            if (quiz.questions && quiz.questions.length > 0) {
+                                window.app.displayQuiz(quiz);
+                                alert(`Quiz generated with ${quiz.questions.length} questions!`);
+                            } else {
+                                alert('No questions could be generated from your notes.');
+                            }
+                        } catch (error) {
+                            console.error('Quiz error:', error);
+                            alert('Quiz generation failed: ' + error.message);
+                        }
+                    };
+                    
+                    console.log('Direct quiz button handler attached');
+                }
+            }, 1000);
+        });
+    </script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 EduVision: Simplified Lecture Notes Organizer</h1>
+            <p>Convert lecture images to organized, searchable notes with quiz generation</p>
+        </header>
+
+        <main>
+            <!-- Configuration Section -->
+            <section class="config-section">
+                <div class="config-tabs">
+                    <button class="tab-btn active" data-tab="ocr">OCR Settings</button>
+                    <button class="tab-btn" data-tab="preprocessing">Image Processing</button>
+                    <button class="tab-btn" data-tab="api">Cloud APIs</button>
+                    <button class="tab-btn" data-tab="notes">My Notes</button>
+                    <button class="tab-btn" data-tab="quiz">Quiz Generator</button>
+                </div>
+                
+                <div class="tab-content active" id="ocr-tab">
+                    <div class="setting-group">
+                        <label>OCR Engine:</label>
+                        <select id="ocrEngine">
+                            <option value="tesseract">Tesseract.js (Local)</option>
+                            <option value="google">Google Cloud Vision</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="preprocessing-tab">
+                    <div class="setting-group">
+                        <label><input type="checkbox" id="enablePreprocessing" checked> Enable Image Preprocessing</label>
+                        <label><input type="checkbox" id="grayscaleOption"> Convert to Grayscale</label>
+                        <label><input type="checkbox" id="contrastOption" checked> Enhance Contrast</label>
+                        <label><input type="checkbox" id="denoiseOption"> Apply Denoising</label>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="api-tab">
+                    <div class="setting-group">
+                        <label for="googleApiKey">Google Cloud Vision API Key:</label>
+                        <input type="password" id="googleApiKey" placeholder="Enter your API key">
+                        <small>Required for Google Cloud Vision OCR</small>
+                    </div>
+                </div>
+                
+                <!-- Notes Management Tab -->
+                <div class="tab-content" id="notes-tab">
+                    <div class="notes-manager">
+                        <div class="notes-header">
+                            <h3>📚 My Lecture Notes</h3>
+                            <div class="notes-actions">
+                                <button id="exportNotesBtn" class="action-btn">📤 Export All</button>
+                                <button id="clearNotesBtn" class="action-btn danger">🗑️ Clear All</button>
+                            </div>
+                        </div>
+                        
+                        <div class="notes-filters">
+                            <div class="filter-group">
+                                <label>Chapter:</label>
+                                <select id="chapterFilter">
+                                    <option value="">All Chapters</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label>Topic:</label>
+                                <select id="topicFilter">
+                                    <option value="">All Topics</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <input type="text" id="notesSearchInput" placeholder="Search notes...">
+                                <button id="notesSearchBtn">🔍</button>
+                            </div>
+                        </div>
+                        
+                        <div class="notes-stats" id="notesStats"></div>
+                        <div class="notes-list" id="notesList"></div>
+                    </div>
+                </div>
+                
+                <!-- Quiz Generator Tab -->
+                <div class="tab-content" id="quiz-tab">
+                    <div class="quiz-generator">
+                        <div class="quiz-header">
+                            <h3>🎯 AI Quiz Generator</h3>
+                            <p>Generate high-quality quizzes using ChatGPT from your saved notes</p>
+                        </div>
+                        
+                        <div class="api-settings">
+                            <div class="setting-group">
+                                <label for="chatgptApiKey">ChatGPT API Key:</label>
+                                <input type="password" id="chatgptApiKey" placeholder="Enter your OpenAI API key">
+                                <button id="saveApiKeyBtn" class="action-btn">Save Key</button>
+                                <small style="color: #666;">Get your API key from <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a></small>
+                            </div>
+                        </div>
+                        
+                        <div class="quiz-settings">
+                            <div class="setting-row">
+                                <div class="setting-group">
+                                    <label for="questionCount">Number of Questions:</label>
+                                    <input type="number" id="questionCount" min="1" max="50" value="5">
+                                </div>
+                                <div class="setting-group">
+                                    <label for="quizDifficulty">Difficulty:</label>
+                                    <select id="quizDifficulty">
+                                        <option value="easy">Easy</option>
+                                        <option value="medium" selected>Medium</option>
+                                        <option value="hard">Hard</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-row">
+                                <div class="setting-group">
+                                    <label>Question Types:</label>
+                                    <div class="checkbox-group">
+                                        <label><input type="checkbox" id="mcqType" checked> Multiple Choice</label>
+                                        <label><input type="checkbox" id="fillBlankType" checked> Fill in the Blank</label>
+                                        <label><input type="checkbox" id="trueFalseType"> True/False</label>
+                                        <label><input type="checkbox" id="shortAnswerType"> Short Answer</label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-row">
+                                <div class="setting-group">
+                                    <label>Select Chapters:</label>
+                                    <div id="chapterCheckboxes" class="checkbox-group"></div>
+                                </div>
+                                <div class="setting-group">
+                                    <label>Select Topics:</label>
+                                    <div id="topicCheckboxes" class="checkbox-group"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="quiz-actions">
+                            <button id="generateQuizBtn" class="primary-btn">🤖 Generate AI Quiz</button>
+                            <button id="generateLocalQuizBtn" class="secondary-btn">🔧 Generate Local Quiz</button>
+                            <button id="exportQuizBtn" class="action-btn" disabled>📤 Export Quiz</button>
+                        </div>
+                        
+                        <div class="quiz-results" id="quizResults"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Upload Section -->
+            <section class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-content">
+                        <div class="upload-icon">📁</div>
+                        <p>Drag & drop an image here or click to browse</p>
+                        <input type="file" id="imageInput" accept="image/*" multiple hidden>
+                        <button class="browse-btn" onclick="document.getElementById('imageInput').click()">
+                            Choose File
+                        </button>
+                    </div>
+                </div>
+                <div class="image-preview" id="imagePreview" style="display: none;">
+                    <img id="previewImg" alt="Preview">
+                    <div class="preview-controls">
+                        <button class="control-btn" id="showOriginal">Original</button>
+                        <button class="control-btn" id="showProcessed">Processed</button>
+                        <button class="remove-btn" id="removeImage">✕</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Processing Section -->
+            <section class="processing-section" id="processingSection" style="display: none;">
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <p id="progressText">Processing image...</p>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+                <div class="search-container">
+                    <input type="text" id="searchInput" placeholder="Search in extracted text...">
+                    <button id="searchBtn">🔍</button>
+                    <button id="advancedSearchBtn">🔍+ Advanced</button>
+                </div>
+                
+                <!-- Text Analysis Panel -->
+                <div class="analysis-panel" id="analysisPanel">
+                    <div class="analysis-tabs">
+                        <button class="analysis-tab active" data-tab="text">Extracted Text</button>
+                        <button class="analysis-tab" data-tab="keywords">Keywords</button>
+                        <button class="analysis-tab" data-tab="sentiment">Sentiment</button>
+                        <button class="tab-btn" data-tab="analysis">Analysis</button>
+                        <button class="tab-btn" data-tab="notes">My Notes</button>
+                        <button class="tab-btn" data-tab="quiz">Quiz Generator</button>
+                        <button class="tab-btn" data-tab="history">History</button>
+                        <button class="tab-btn" data-tab="tts">Text-to-Speech</button>
+                    </div>
+                    
+                    <div class="analysis-content">
+                        <div class="tab-panel active" id="text-panel">
+                            <div class="output-header">
+                                <h3>Extracted Text</h3>
+                                <div class="confidence-badge" id="confidenceBadge"></div>
+                                <div class="action-buttons">
+                                    <button id="copyBtn">📋 Copy</button>
+                                    <button id="downloadBtn">💾 Download</button>
+                                    <button id="playBtn">🔊 Play</button>
+                                    <button id="saveNoteBtn">📝 Save as Note</button>
+                                    <button id="newImageBtn">🔄 New Image</button>
+                                </div>
+                                
+                                <!-- Note Saving Form -->
+                                <div class="note-form" id="noteForm" style="display: none;">
+                                    <h4>📝 Save as Lecture Note</h4>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="noteTitle">Title:</label>
+                                            <input type="text" id="noteTitle" placeholder="Enter note title...">
+                                        </div>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="noteChapter">Chapter:</label>
+                                            <input type="text" id="noteChapter" placeholder="e.g., Chapter 1, Introduction">
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="noteTopic">Topic:</label>
+                                            <input type="text" id="noteTopic" placeholder="e.g., Photosynthesis, Calculus">
+                                        </div>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="noteTags">Tags (comma-separated):</label>
+                                            <input type="text" id="noteTags" placeholder="e.g., biology, plants, energy">
+                                        </div>
+                                    </div>
+                                    <div class="form-actions">
+                                        <button id="saveNoteConfirmBtn" class="primary-btn">💾 Save Note</button>
+                                        <button id="cancelNoteBtn" class="secondary-btn">❌ Cancel</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-content" id="extractedText"></div>
+                        </div>
+                        
+                        <div class="tab-panel" id="keywords-panel">
+                            <div class="keywords-container" id="keywordsContainer"></div>
+                        </div>
+                        
+                        <div class="tab-panel" id="sentiment-panel">
+                            <div class="sentiment-container" id="sentimentContainer"></div>
+                        </div>
+                        
+                        <div class="tab-panel" id="stats-panel">
+                            <div class="stats-container" id="statsContainer"></div>
+                        </div>
+                        
+                        <div class="tab-panel" id="history-panel">
+                            <div class="history-container" id="historyContainer">
+                                <div class="history-header">
+                                    <h3>Conversion History</h3>
+                                    <button id="clearHistoryBtn" class="clear-history-btn">🗑️ Clear All</button>
+                                </div>
+                                <div class="history-list" id="historyList"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="tab-panel" id="tts-panel">
+                            <div class="tts-container" id="ttsContainer">
+                                <h3>Text-to-Speech Settings</h3>
+                                <div id="ttsControls"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

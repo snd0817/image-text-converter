@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Minimal Quiz Test</title>
+</head>
+<body>
+    <h1>Minimal Quiz Test</h1>
+    <button onclick="runTest()">Run Test</button>
+    <div id="result"></div>
+
+    <script>
+        // Inline minimal quiz generator for testing
+        class SimpleQuizGenerator {
+            generateQuiz(notes, options = {}) {
+                console.log('SimpleQuizGenerator.generateQuiz called with:', notes, options);
+                
+                if (!notes || notes.length === 0) {
+                    return { error: 'No notes provided' };
+                }
+                
+                const questions = [];
+                
+                notes.forEach((note, index) => {
+                    if (note.text && note.text.length > 20) {
+                        const sentences = note.text.split(/[.!?]+/).filter(s => s.trim().length > 10);
+                        if (sentences.length > 0) {
+                            const sentence = sentences[0].trim();
+                            const words = sentence.split(' ').filter(w => w.length > 3);
+                            
+                            if (words.length > 0) {
+                                const targetWord = words[0];
+                                const question = sentence.replace(targetWord, '______');
+                                
+                                questions.push({
+                                    type: 'fill-blank',
+                                    question: question,
+                                    correctAnswer: targetWord,
+                                    source: note.title || `Note ${index + 1}`
+                                });
+                            }
+                        }
+                    }
+                });
+                
+                return {
+                    questions: questions,
+                    metadata: {
+                        totalNotes: notes.length,
+                        generatedAt: new Date().toISOString()
+                    }
+                };
+            }
+        }
+        
+        function runTest() {
+            const result = document.getElementById('result');
+            result.innerHTML = '<h3>Testing...</h3>';
+            
+            // Create test data
+            const testNotes = [
+                {
+                    text: "Photosynthesis is the process by which plants convert sunlight into energy.",
+                    title: "Photosynthesis",
+                    chapter: "Biology",
+                    topic: "Plants"
+                }
+            ];
+            
+            // Test simple quiz generator
+            const quizGen = new SimpleQuizGenerator();
+            const quiz = quizGen.generateQuiz(testNotes, { questionCount: 1 });
+            
+            result.innerHTML += `<pre>${JSON.stringify(quiz, null, 2)}</pre>`;
+            
+            if (quiz.questions && quiz.questions.length > 0) {
+                result.innerHTML += '<p style="color: green;">✅ Simple quiz generation works!</p>';
+            } else {
+                result.innerHTML += '<p style="color: red;">❌ Simple quiz generation failed</p>';
+            }
+        }
+    </script>
+</body>
+</html>

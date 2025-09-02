@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Quiz Generator Standalone Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; line-height: 1.6; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; background: #f9f9f9; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+        .info { color: blue; }
+        button { padding: 8px 16px; margin: 5px; cursor: pointer; }
+        pre { background: #f0f0f0; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Quiz Generator Standalone Test</h1>
+    
+    <div class="test-section">
+        <h3>Step 1: Test Dependencies</h3>
+        <button onclick="testDependencies()">Test Dependencies</button>
+        <div id="depResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>Step 2: Test Note Creation</h3>
+        <button onclick="testNoteCreation()">Create Test Notes</button>
+        <div id="noteResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>Step 3: Test Quiz Generation</h3>
+        <button onclick="testQuizGeneration()">Generate Test Quiz</button>
+        <div id="quizResult"></div>
+    </div>
+
+    <script src="notes-manager.js"></script>
+    <script src="quiz-generator.js"></script>
+    
+    <script>
+        let globalNotesManager, globalQuizGenerator;
+        
+        function testDependencies() {
+            const result = document.getElementById('depResult');
+            result.innerHTML = '<p class="info">Testing dependencies...</p>';
+            
+            try {
+                // Test NotesManager
+                if (typeof NotesManager === 'undefined') {
+                    result.innerHTML += '<p class="error">❌ NotesManager class not found</p>';
+                    return;
+                }
+                
+                globalNotesManager = new NotesManager();
+                result.innerHTML += '<p class="success">✅ NotesManager created successfully</p>';
+                
+                // Test QuizGenerator
+                if (typeof QuizGenerator === 'undefined') {
+                    result.innerHTML += '<p class="error">❌ QuizGenerator class not found</p>';
+                    return;
+                }
+                
+                globalQuizGenerator = new QuizGenerator();
+                result.innerHTML += '<p class="success">✅ QuizGenerator created successfully</p>';
+                
+                // Test methods
+                const methods = ['generateQuiz', 'generateQuestion', 'generateMultipleChoice'];
+                methods.forEach(method => {
+                    if (typeof globalQuizGenerator[method] === 'function') {
+                        result.innerHTML += `<p class="success">✅ Method ${method} exists</p>`;
+                    } else {
+                        result.innerHTML += `<p class="error">❌ Method ${method} missing</p>`;
+                    }
+                });
+                
+            } catch (error) {
+                result.innerHTML += `<p class="error">❌ Error: ${error.message}</p>`;
+                console.error('Dependency test error:', error);
+            }
+        }
+        
+        function testNoteCreation() {
+            const result = document.getElementById('noteResult');
+            result.innerHTML = '<p class="info">Creating test notes...</p>';
+            
+            if (!globalNotesManager) {
+                result.innerHTML += '<p class="error">❌ Run dependency test first</p>';
+                return;
+            }
+            
+            try {
+                // Clear existing notes
+                localStorage.removeItem('eduvision_notes');
+                globalNotesManager = new NotesManager();
+                
+                // Create comprehensive test notes
+                const testNotes = [
+                    {
+                        text: "Photosynthesis is the process by which green plants and some other organisms use sunlight to synthesize foods with the help of chlorophyll. During photosynthesis, plants absorb carbon dioxide from the air and water from the soil. The chloroplasts in plant cells contain chlorophyll which captures light energy. This energy is used to convert carbon dioxide and water into glucose and oxygen. The chemical equation for photosynthesis is 6CO2 + 6H2O + light energy → C6H12O6 + 6O2. Oxygen is released as a byproduct which is essential for animal life.",
+                        metadata: {
+                            title: "Photosynthesis Process",
+                            chapter: "Biology Chapter 1",
+                            topic: "Plant Biology",
+                            tags: ["biology", "plants", "energy", "photosynthesis"]
+                        }
+                    },
+                    {
+                        text: "Newton's laws of motion are three physical laws that form the foundation for classical mechanics. The first law, also known as the law of inertia, states that an object at rest will remain at rest and an object in motion will continue in motion at constant velocity unless acted upon by an external force. The second law states that the acceleration of an object is directly proportional to the net force acting on it and inversely proportional to its mass, expressed as F = ma. The third law states that for every action there is an equal and opposite reaction.",
+                        metadata: {
+                            title: "Newton's Laws of Motion",
+                            chapter: "Physics Chapter 1",
+                            topic: "Classical Mechanics",
+                            tags: ["physics", "motion", "forces", "newton"]
+                        }
+                    },
+                    {
+                        text: "The water cycle is the continuous movement of water on, above, and below the surface of the Earth. The main processes involved are evaporation, condensation, precipitation, and collection. Solar energy drives the water cycle by heating water in oceans, lakes, and rivers, causing it to evaporate into water vapor. This water vapor rises into the atmosphere where it cools and condenses to form clouds. When the water droplets in clouds become too heavy, they fall as precipitation in the form of rain, snow, or hail.",
+                        metadata: {
+                            title: "Water Cycle",
+                            chapter: "Geography Chapter 1",
+                            topic: "Weather Systems",
+                            tags: ["geography", "water", "weather", "cycle"]
+                        }
+                    }
+                ];
+                
+                testNotes.forEach((noteData, index) => {
+                    const noteId = globalNotesManager.createNote(noteData.text, noteData.metadata);
+                    result.innerHTML += `<p class="success">✅ Created note ${index + 1}: ${noteData.metadata.title} (ID: ${noteId})</p>`;
+                });
+                
+                const allNotes = globalNotesManager.getAllNotes();
+                result.innerHTML += `<p class="success">✅ Total notes: ${allNotes.length}</p>`;
+                result.innerHTML += `<p class="info">Chapters: ${globalNotesManager.getChapters().join(', ')}</p>`;
+                result.innerHTML += `<p class="info">Topics: ${globalNotesManager.getTopics().join(', ')}</p>`;
+                
+            } catch (error) {
+                result.innerHTML += `<p class="error">❌ Note creation error: ${error.message}</p>`;
+                console.error('Note creation error:', error);
+            }
+        }
+        
+        function testQuizGeneration() {
+            const result = document.getElementById('quizResult');
+            result.innerHTML = '<p class="info">Testing quiz generation...</p>';
+            
+            if (!globalNotesManager || !globalQuizGenerator) {
+                result.innerHTML += '<p class="error">❌ Run previous tests first</p>';
+                return;
+            }
+            
+            try {
+                const notes = globalNotesManager.getAllNotes();
+                result.innerHTML += `<p class="info">Using ${notes.length} notes for quiz generation</p>`;
+                
+                if (notes.length === 0) {
+                    result.innerHTML += '<p class="error">❌ No notes available</p>';
+                    return;
+                }
+                
+                // Test different configurations
+                const testConfigs = [
+                    {
+                        name: "Basic MCQ Test",
+                        options: {
+                            questionCount: 2,
+                            questionTypes: ['multiple-choice'],
+                            difficulty: 'medium'
+                        }
+                    },
+                    {
+                        name: "Fill Blank Test", 
+                        options: {
+                            questionCount: 2,
+                            questionTypes: ['fill-blank'],
+                            difficulty: 'easy'
+                        }
+                    },
+                    {
+                        name: "Mixed Questions Test",
+                        options: {
+                            questionCount: 3,
+                            questionTypes: ['multiple-choice', 'fill-blank'],
+                            difficulty: 'medium'
+                        }
+                    }
+                ];
+                
+                testConfigs.forEach((config, index) => {
+                    result.innerHTML += `<h4>${config.name}</h4>`;
+                    
+                    try {
+                        const quiz = globalQuizGenerator.generateQuiz(notes, config.options);
+                        
+                        if (quiz.error) {
+                            result.innerHTML += `<p class="error">❌ ${config.name} failed: ${quiz.error}</p>`;
+                        } else if (quiz.questions && quiz.questions.length > 0) {
+                            result.innerHTML += `<p class="success">✅ ${config.name} generated ${quiz.questions.length} questions</p>`;
+                            
+                            quiz.questions.forEach((q, i) => {
+                                result.innerHTML += `<div style="margin-left: 20px; margin-bottom: 10px;">
+                                    <strong>Q${i+1} (${q.type}):</strong> ${q.question}<br>
+                                    <em>Answer: ${q.correctAnswer || q.sampleAnswer}</em>
+                                </div>`;
+                            });
+                        } else {
+                            result.innerHTML += `<p class="error">❌ ${config.name} generated no questions</p>`;
+                        }
+                        
+                    } catch (error) {
+                        result.innerHTML += `<p class="error">❌ ${config.name} exception: ${error.message}</p>`;
+                        console.error(`${config.name} error:`, error);
+                    }
+                });
+                
+            } catch (error) {
+                result.innerHTML += `<p class="error">❌ Quiz test error: ${error.message}</p>`;
+                console.error('Quiz test error:', error);
+            }
+        }
+        
+        // Auto-run dependency test
+        window.addEventListener('load', () => {
+            setTimeout(testDependencies, 100);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Quiz Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .btn { padding: 10px 20px; margin: 10px; background: #007bff; color: white; border: none; cursor: pointer; border-radius: 4px; }
+        .result { margin: 10px 0; padding: 10px; background: #f8f9fa; border-left: 4px solid #007bff; }
+        .error { border-left-color: #dc3545; background: #f8d7da; }
+        .success { border-left-color: #28a745; background: #d4edda; }
+    </style>
+</head>
+<body>
+    <h1>Quiz Generator Test</h1>
+    
+    <button class="btn" onclick="testFullFlow()">Test Complete Flow</button>
+    <button class="btn" onclick="openMainApp()">Open Main App</button>
+    
+    <div id="output"></div>
+
+    <script src="notes-manager.js"></script>
+    <script src="quiz-generator.js"></script>
+    
+    <script>
+        function log(message, type = 'result') {
+            const output = document.getElementById('output');
+            const div = document.createElement('div');
+            div.className = type;
+            div.innerHTML = `<strong>[${new Date().toLocaleTimeString()}]</strong> ${message}`;
+            output.appendChild(div);
+        }
+        
+        function testFullFlow() {
+            log('Starting complete quiz generator test...');
+            
+            try {
+                // Step 1: Create notes manager
+                const notesManager = new NotesManager();
+                log('✅ NotesManager created', 'success');
+                
+                // Step 2: Create quiz generator  
+                const quizGenerator = new QuizGenerator();
+                log('✅ QuizGenerator created', 'success');
+                
+                // Step 3: Add test note
+                const testText = "Photosynthesis is the process by which plants convert sunlight into energy using chlorophyll. This process occurs in the chloroplasts of plant cells. The main products are glucose and oxygen. Carbon dioxide and water are the main reactants in this biological process.";
+                
+                const metadata = {
+                    title: "Photosynthesis Basics",
+                    chapter: "Biology Chapter 1",
+                    topic: "Plant Biology", 
+                    tags: ["biology", "plants", "energy"]
+                };
+                
+                const noteId = notesManager.createNote(testText, metadata);
+                log(`✅ Test note created with ID: ${noteId}`, 'success');
+                
+                // Step 4: Get notes
+                const notes = notesManager.getAllNotes();
+                log(`✅ Retrieved ${notes.length} notes`, 'success');
+                
+                // Step 5: Generate quiz
+                const options = {
+                    questionCount: 2,
+                    questionTypes: ['multiple-choice', 'fill-blank'],
+                    difficulty: 'medium',
+                    chapters: [],
+                    topics: []
+                };
+                
+                log('Generating quiz with options: ' + JSON.stringify(options));
+                
+                const quiz = quizGenerator.generateQuiz(notes, options);
+                
+                if (quiz.error) {
+                    log(`❌ Quiz generation error: ${quiz.error}`, 'error');
+                } else if (quiz.questions && quiz.questions.length > 0) {
+                    log(`✅ Quiz generated successfully with ${quiz.questions.length} questions!`, 'success');
+                    
+                    quiz.questions.forEach((q, i) => {
+                        log(`<strong>Question ${i+1} (${q.type}):</strong><br>${q.question}<br><em>Answer: ${q.correctAnswer || q.sampleAnswer}</em>`);
+                    });
+                    
+                    // Test export
+                    try {
+                        const exportData = quizGenerator.exportQuiz(quiz, 'txt');
+                        log('✅ Quiz export successful', 'success');
+                    } catch (exportError) {
+                        log(`❌ Export failed: ${exportError.message}`, 'error');
+                    }
+                    
+                } else {
+                    log('❌ No questions generated', 'error');
+                }
+                
+            } catch (error) {
+                log(`❌ Test failed: ${error.message}`, 'error');
+                console.error('Full error:', error);
+            }
+        }
+        
+        function openMainApp() {
+            window.open('index.html', '_blank');
+        }
+        
+        // Auto-run test
+        window.addEventListener('load', () => {
+            setTimeout(testFullFlow, 500);
+        });
+    </script>
+</body>
+</html>

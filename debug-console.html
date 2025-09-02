@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Quiz Debug Console</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-btn { padding: 10px 15px; margin: 5px; background: #007bff; color: white; border: none; cursor: pointer; }
+        .output { background: #f8f9fa; padding: 15px; margin: 10px 0; border-left: 4px solid #007bff; }
+        .error { border-left-color: #dc3545; background: #f8d7da; }
+        .success { border-left-color: #28a745; background: #d4edda; }
+    </style>
+</head>
+<body>
+    <h1>Quiz Generator Debug Console</h1>
+    
+    <button class="test-btn" onclick="checkDependencies()">1. Check Dependencies</button>
+    <button class="test-btn" onclick="createTestNotes()">2. Create Test Notes</button>
+    <button class="test-btn" onclick="testQuizGeneration()">3. Test Quiz Generation</button>
+    <button class="test-btn" onclick="checkUIElements()">4. Check UI Elements</button>
+    
+    <div id="console"></div>
+
+    <script src="notes-manager.js"></script>
+    <script src="quiz-generator.js"></script>
+    
+    <script>
+        let testNotesManager, testQuizGenerator;
+        
+        function log(message, type = 'output') {
+            const console = document.getElementById('console');
+            const div = document.createElement('div');
+            div.className = type;
+            div.innerHTML = `<strong>[${new Date().toLocaleTimeString()}]</strong> ${message}`;
+            console.appendChild(div);
+            console.scrollTop = console.scrollHeight;
+        }
+        
+        function checkDependencies() {
+            log('Checking dependencies...');
+            
+            if (typeof NotesManager === 'undefined') {
+                log('❌ NotesManager class not found', 'error');
+                return false;
+            }
+            
+            if (typeof QuizGenerator === 'undefined') {
+                log('❌ QuizGenerator class not found', 'error');
+                return false;
+            }
+            
+            try {
+                testNotesManager = new NotesManager();
+                testQuizGenerator = new QuizGenerator();
+                log('✅ Both classes instantiated successfully', 'success');
+                return true;
+            } catch (error) {
+                log(`❌ Error creating instances: ${error.message}`, 'error');
+                return false;
+            }
+        }
+        
+        function createTestNotes() {
+            if (!testNotesManager) {
+                log('❌ Run dependency check first', 'error');
+                return;
+            }
+            
+            log('Creating test notes...');
+            
+            const testData = [
+                {
+                    text: "Photosynthesis is the biological process where plants convert sunlight, carbon dioxide, and water into glucose and oxygen. This process occurs in the chloroplasts of plant cells and is essential for life on Earth.",
+                    metadata: {
+                        title: "Photosynthesis Process",
+                        chapter: "Biology Chapter 1",
+                        topic: "Plant Biology",
+                        tags: ["biology", "plants", "energy"]
+                    }
+                },
+                {
+                    text: "Newton's first law of motion, also known as the law of inertia, states that an object at rest will remain at rest and an object in motion will remain in motion unless acted upon by an external force.",
+                    metadata: {
+                        title: "Newton's First Law",
+                        chapter: "Physics Chapter 1", 
+                        topic: "Motion and Forces",
+                        tags: ["physics", "motion", "laws"]
+                    }
+                }
+            ];
+            
+            try {
+                testData.forEach((data, index) => {
+                    const noteId = testNotesManager.createNote(data.text, data.metadata);
+                    log(`✅ Created note ${index + 1}: ${noteId}`);
+                });
+                
+                const allNotes = testNotesManager.getAllNotes();
+                log(`✅ Total notes created: ${allNotes.length}`, 'success');
+                
+            } catch (error) {
+                log(`❌ Error creating notes: ${error.message}`, 'error');
+            }
+        }
+        
+        function testQuizGeneration() {
+            if (!testNotesManager || !testQuizGenerator) {
+                log('❌ Run previous steps first', 'error');
+                return;
+            }
+            
+            log('Testing quiz generation...');
+            
+            const notes = testNotesManager.getAllNotes();
+            log(`Using ${notes.length} notes for quiz generation`);
+            
+            if (notes.length === 0) {
+                log('❌ No notes available', 'error');
+                return;
+            }
+            
+            const options = {
+                questionCount: 3,
+                questionTypes: ['multiple-choice', 'fill-blank'],
+                difficulty: 'medium',
+                chapters: [],
+                topics: []
+            };
+            
+            log(`Quiz options: ${JSON.stringify(options)}`);
+            
+            try {
+                const quiz = testQuizGenerator.generateQuiz(notes, options);
+                log(`Quiz result: ${JSON.stringify(quiz, null, 2)}`);
+                
+                if (quiz.error) {
+                    log(`❌ Quiz generation error: ${quiz.error}`, 'error');
+                } else if (quiz.questions && quiz.questions.length > 0) {
+                    log(`✅ Generated ${quiz.questions.length} questions successfully!`, 'success');
+                    quiz.questions.forEach((q, i) => {
+                        log(`Q${i+1} (${q.type}): ${q.question}`);
+                        log(`Answer: ${q.correctAnswer || q.sampleAnswer}`);
+                    });
+                } else {
+                    log('❌ No questions generated', 'error');
+                }
+                
+            } catch (error) {
+                log(`❌ Quiz generation exception: ${error.message}`, 'error');
+                console.error('Full error:', error);
+            }
+        }
+        
+        function checkUIElements() {
+            log('Checking UI elements (simulated)...');
+            
+            // Simulate checking for UI elements that would exist in main app
+            const requiredElements = [
+                'generateQuizBtn',
+                'exportQuizBtn', 
+                'questionCount',
+                'quizDifficulty',
+                'mcqType',
+                'fillBlankType',
+                'chapterCheckboxes',
+                'topicCheckboxes',
+                'quizResults'
+            ];
+            
+            requiredElements.forEach(id => {
+                log(`Checking for element: ${id}`);
+            });
+            
+            log('✅ UI element check complete (simulated)', 'success');
+        }
+    </script>
+</body>
+</html>

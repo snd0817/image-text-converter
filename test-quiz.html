@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Generator Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+        .result { background: #f0f0f0; padding: 10px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Quiz Generator Test</h1>
+    
+    <div class="test-section">
+        <h3>Test Notes Manager</h3>
+        <button onclick="testNotesManager()">Test Notes Creation</button>
+        <button onclick="testQuizGeneration()">Test Quiz Generation</button>
+        <div id="testResults"></div>
+    </div>
+
+    <script src="notes-manager.js"></script>
+    <script src="quiz-generator.js"></script>
+    
+    <script>
+        // Test the quiz generator functionality
+        function testNotesManager() {
+            const results = document.getElementById('testResults');
+            results.innerHTML = '<h4>Testing Notes Manager...</h4>';
+            
+            try {
+                const notesManager = new NotesManager();
+                
+                // Create test notes
+                const testTexts = [
+                    "Photosynthesis is the process by which plants convert sunlight into energy. It occurs in chloroplasts and produces glucose and oxygen.",
+                    "The water cycle involves evaporation, condensation, and precipitation. Water evaporates from oceans and forms clouds.",
+                    "Newton's first law states that an object at rest stays at rest unless acted upon by an external force."
+                ];
+                
+                const testMetadata = [
+                    { title: "Photosynthesis Process", chapter: "Biology Chapter 1", topic: "Plant Biology", tags: ["biology", "plants", "energy"] },
+                    { title: "Water Cycle Basics", chapter: "Geography Chapter 2", topic: "Weather Systems", tags: ["geography", "water", "weather"] },
+                    { title: "Newton's First Law", chapter: "Physics Chapter 3", topic: "Motion", tags: ["physics", "motion", "laws"] }
+                ];
+                
+                testTexts.forEach((text, index) => {
+                    const noteId = notesManager.createNote(text, testMetadata[index]);
+                    console.log(`Created note ${index + 1}:`, noteId);
+                });
+                
+                const allNotes = notesManager.getAllNotes();
+                results.innerHTML += `<div class="result">✅ Created ${allNotes.length} test notes successfully!</div>`;
+                results.innerHTML += `<div class="result">Chapters: ${notesManager.getChapters().join(', ')}</div>`;
+                results.innerHTML += `<div class="result">Topics: ${notesManager.getTopics().join(', ')}</div>`;
+                
+                // Store for quiz test
+                window.testNotesManager = notesManager;
+                
+            } catch (error) {
+                results.innerHTML += `<div class="result" style="color: red;">❌ Error: ${error.message}</div>`;
+                console.error('Notes manager test error:', error);
+            }
+        }
+        
+        function testQuizGeneration() {
+            const results = document.getElementById('testResults');
+            
+            if (!window.testNotesManager) {
+                results.innerHTML += '<div class="result" style="color: orange;">⚠️ Please run Notes Manager test first</div>';
+                return;
+            }
+            
+            results.innerHTML += '<h4>Testing Quiz Generation...</h4>';
+            
+            try {
+                const quizGenerator = new QuizGenerator();
+                const notes = window.testNotesManager.getAllNotes();
+                
+                console.log('Notes for quiz:', notes);
+                
+                const options = {
+                    questionCount: 5,
+                    questionTypes: ['multiple-choice', 'fill-blank'],
+                    difficulty: 'medium',
+                    chapters: [],
+                    topics: []
+                };
+                
+                const quiz = quizGenerator.generateQuiz(notes, options);
+                console.log('Generated quiz:', quiz);
+                
+                if (quiz.error) {
+                    results.innerHTML += `<div class="result" style="color: red;">❌ Quiz Error: ${quiz.error}</div>`;
+                } else if (quiz.questions && quiz.questions.length > 0) {
+                    results.innerHTML += `<div class="result">✅ Generated ${quiz.questions.length} questions successfully!</div>`;
+                    
+                    quiz.questions.forEach((q, i) => {
+                        results.innerHTML += `
+                            <div class="result">
+                                <strong>Q${i + 1} (${q.type}):</strong> ${q.question}<br>
+                                <em>Answer: ${q.correctAnswer || q.sampleAnswer}</em>
+                            </div>
+                        `;
+                    });
+                } else {
+                    results.innerHTML += '<div class="result" style="color: orange;">⚠️ No questions generated</div>';
+                }
+                
+            } catch (error) {
+                results.innerHTML += `<div class="result" style="color: red;">❌ Quiz Generation Error: ${error.message}</div>`;
+                console.error('Quiz generation test error:', error);
+            }
+        }
+    </script>
+</body>
+</html>
